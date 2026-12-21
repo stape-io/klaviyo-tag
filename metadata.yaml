@@ -1,6 +1,8 @@
 homepage: 'https://stape.io/'
 documentation: 'https://github.com/stape-io/klaviyo-tag'
 versions:
+  - sha: ea2f5f75f5f640d07a4f58bc51446e865c243248
+    changeNotes: Added fix for addToList action with no channel and related tests.
   - sha: e66d6b26dd64f3a0798459229ecbeb154ab02394
     changeNotes: Added fallback to __kla_id cookie when reading the Klaviyo Exchange ID value.
   - sha: e669a1bf419d0fe4b275c7e2ca551aa44a59d908

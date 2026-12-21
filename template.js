@@ -83,6 +83,22 @@ function sendEvent() {
 }
 
 function addToList() {
+  const subscribeToEmail = !!(data.subscribeToMarketingEmails && isValidValue(data.email));
+  const subscribeToSMS = !!(data.subscribeToMarketingSMS && isValidValue(data.phone));
+
+  if (!subscribeToEmail && !subscribeToSMS) {
+    log({
+      Name: 'KlaviyoTag',
+      Type: 'Message',
+      EventName: 'Add to List',
+      Message: '🛑 [ERROR] Request was not sent.',
+      Reason:
+        'At least one subscription channel must be selected and have its identifier: "Subscribe to marketing emails" with a non-empty Email, or "Subscribe to marketing SMS" with a non-empty Phone'
+    });
+    if (!data.useOptimisticScenario) data.gtmOnFailure();
+    return;
+  }
+
   const url = 'https://a.klaviyo.com/api/profile-subscription-bulk-create-jobs/';
 
   const addToListData = {
@@ -111,23 +127,24 @@ function addToList() {
     }
   };
 
+  const profileAttributes = addToListData.data.attributes.profiles.data[0].attributes;
   const subscriptions = {};
-  if (data.subscribeToMarketingEmails) {
+  if (subscribeToEmail) {
     subscriptions.email = {
       marketing: {
         consent: 'SUBSCRIBED'
       }
     };
   }
-  if (data.subscribeToMarketingSMS) {
+  if (subscribeToSMS) {
     subscriptions.sms = {
       marketing: {
         consent: 'SUBSCRIBED'
       }
     };
-    addToListData.data.attributes.profiles.data[0].attributes.phone_number = data.phone || '';
+    profileAttributes.phone_number = data.phone;
   }
-  addToListData.data.attributes.profiles.data[0].attributes.subscriptions = subscriptions;
+  profileAttributes.subscriptions = subscriptions;
 
   sendHttpRequest(
     url,

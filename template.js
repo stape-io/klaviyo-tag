@@ -16,7 +16,7 @@ const setCookie = require('setCookie');
 /*==============================================================================
 ==============================================================================*/
 
-const API_VERSION = '2026-07-15';
+const API_VERSION = '2026-10-15';
 const eventData = getAllEventData();
 
 if (shouldExitEarly(data, eventData)) return;
@@ -109,9 +109,7 @@ function addToList() {
           data: [
             {
               type: 'profile',
-              attributes: {
-                email: data.email
-              }
+              attributes: {}
             }
           ]
         }
@@ -128,6 +126,7 @@ function addToList() {
   };
 
   const profileAttributes = addToListData.data.attributes.profiles.data[0].attributes;
+  if (isValidValue(data.email)) profileAttributes.email = data.email;
   const subscriptions = {};
   if (subscribeToEmail) {
     subscriptions.email = {
@@ -478,6 +477,12 @@ function shouldExitEarly(data, eventData) {
   }
 
   return false;
+}
+
+function isValidValue(value) {
+  const valueType = getType(value);
+  if (valueType === 'null' || valueType === 'undefined' || value !== value) return false;
+  return value !== '' && value !== 'undefined' && value !== 'null';
 }
 
 function log(rawDataToLog) {

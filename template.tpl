@@ -590,7 +590,7 @@ const setCookie = require('setCookie');
 /*==============================================================================
 ==============================================================================*/
 
-const API_VERSION = '2026-07-15';
+const API_VERSION = '2026-10-15';
 const eventData = getAllEventData();
 
 if (shouldExitEarly(data, eventData)) return;
@@ -657,8 +657,8 @@ function sendEvent() {
 }
 
 function addToList() {
-  const subscribeToEmail = !!(data.subscribeToMarketingEmails && data.email);
-  const subscribeToSMS = !!(data.subscribeToMarketingSMS && data.phone);
+  const subscribeToEmail = !!(data.subscribeToMarketingEmails && isValidValue(data.email));
+  const subscribeToSMS = !!(data.subscribeToMarketingSMS && isValidValue(data.phone));
 
   if (!subscribeToEmail && !subscribeToSMS) {
     log({
@@ -683,9 +683,7 @@ function addToList() {
           data: [
             {
               type: 'profile',
-              attributes: {
-                email: data.email
-              }
+              attributes: {}
             }
           ]
         }
@@ -702,6 +700,7 @@ function addToList() {
   };
 
   const profileAttributes = addToListData.data.attributes.profiles.data[0].attributes;
+  if (isValidValue(data.email)) profileAttributes.email = data.email;
   const subscriptions = {};
   if (subscribeToEmail) {
     subscriptions.email = {
@@ -1052,6 +1051,12 @@ function shouldExitEarly(data, eventData) {
   }
 
   return false;
+}
+
+function isValidValue(value) {
+  const valueType = getType(value);
+  if (valueType === 'null' || valueType === 'undefined' || value !== value) return false;
+  return value !== '' && value !== 'undefined' && value !== 'null';
 }
 
 function log(rawDataToLog) {
@@ -1431,30 +1436,42 @@ scenarios:
         name: 'email only',
         overrides: { subscribeToMarketingSMS: false },
         expectedChannels: ['email'],
+        expectedEmail: 'test@example.com',
         expectedPhone: undefined
       },
       {
         name: 'SMS only',
         overrides: { subscribeToMarketingEmails: false },
         expectedChannels: ['sms'],
+        expectedEmail: 'test@example.com',
         expectedPhone: '+16505551212'
       },
       {
         name: 'email and SMS',
         overrides: {},
         expectedChannels: ['email', 'sms'],
+        expectedEmail: 'test@example.com',
         expectedPhone: '+16505551212'
       },
       {
         name: 'SMS ticked but phone empty',
         overrides: { phone: '' },
         expectedChannels: ['email'],
+        expectedEmail: 'test@example.com',
         expectedPhone: undefined
       },
       {
         name: 'email ticked but email empty',
         overrides: { email: '' },
         expectedChannels: ['sms'],
+        expectedEmail: undefined,
+        expectedPhone: '+16505551212'
+      },
+      {
+        name: 'SMS only with an invalid email value',
+        overrides: { subscribeToMarketingEmails: false, email: 'undefined' },
+        expectedChannels: ['sms'],
+        expectedEmail: undefined,
         expectedPhone: '+16505551212'
       }
     ].forEach((scenario) => {
@@ -1470,6 +1487,7 @@ scenarios:
         assertThat(options.method).isEqualTo('POST');
         assertThat(bodyParsed.data.type).isEqualTo('profile-subscription-bulk-create-job');
         assertThat(bodyParsed.data.relationships.list.data).isEqualTo({ type: 'list', id: 'LIST123' });
+        assertThat(profileAttributes.email).isEqualTo(scenario.expectedEmail);
         assertThat(profileAttributes.phone_number).isEqualTo(scenario.expectedPhone);
         assertThat(Object.keys(profileAttributes.subscriptions)).isEqualTo(scenario.expectedChannels);
         scenario.expectedChannels.forEach((channel) => {
@@ -1580,6 +1598,8 @@ ___NOTES___
 2026-12-21 Change Notes:
  - Add to List: the request is no longer sent when no subscription channel is ticked, or when every ticked channel lacks its Email/Phone, preventing subscribe requests with an empty "subscriptions" object, which cannot subscribe the profile. The tag now logs the reason and fails (or succeeds when Optimistic Scenario is enabled).
  - Add to List: a ticked channel whose Email/Phone is empty is dropped from the request, and "phone_number" is no longer sent as an empty string.
+ - Add to List: the profile "email" is only sent when it has a valid value.
+ - Updated the Klaviyo API revision to 2026-10-15.
  - Added unit tests for the Add to List action.
 
 2026-08-24 Change Notes:

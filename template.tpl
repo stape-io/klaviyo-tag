@@ -1548,6 +1548,7 @@ scenarios:
     assertApi('gtmOnFailure').wasCalled();
 setup: |-
   const JSON = require('JSON');
+  const Object = require('Object');
 
   const mockData = {
     apiKey: 'apikey'

@@ -1,6 +1,8 @@
 homepage: 'https://stape.io/'
 documentation: 'https://github.com/stape-io/klaviyo-tag'
 versions:
+  - sha: 58ae84080f8fd4ab17f7a93c1e061baf7a73305c
+    changeNotes: Added Add to List (without subscribing) action. Renamed the existing Add to List action to Subscribe and Add to List. Tag now fails on missing required data even with Optimistic Scenario enabled.
   - sha: 974bf2b6de5edef04bfa13943b6376e43d8e7048
     changeNotes: Added fix for addToList action with no channel and related tests. Update API version to 2026-10-15.
   - sha: e66d6b26dd64f3a0798459229ecbeb154ab02394

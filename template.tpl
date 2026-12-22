@@ -590,7 +590,7 @@ const setCookie = require('setCookie');
 /*==============================================================================
 ==============================================================================*/
 
-const API_VERSION = '2026-07-15';
+const API_VERSION = '2026-10-15';
 const eventData = getAllEventData();
 
 if (shouldExitEarly(data, eventData)) return;
@@ -657,6 +657,22 @@ function sendEvent() {
 }
 
 function addToList() {
+  const subscribeToEmail = !!(data.subscribeToMarketingEmails && isValidValue(data.email));
+  const subscribeToSMS = !!(data.subscribeToMarketingSMS && isValidValue(data.phone));
+
+  if (!subscribeToEmail && !subscribeToSMS) {
+    log({
+      Name: 'KlaviyoTag',
+      Type: 'Message',
+      EventName: 'Add to List',
+      Message: '🛑 [ERROR] Request was not sent.',
+      Reason:
+        'At least one subscription channel must be selected and have its identifier: "Subscribe to marketing emails" with a non-empty Email, or "Subscribe to marketing SMS" with a non-empty Phone'
+    });
+    if (!data.useOptimisticScenario) data.gtmOnFailure();
+    return;
+  }
+
   const url = 'https://a.klaviyo.com/api/profile-subscription-bulk-create-jobs/';
 
   const addToListData = {
@@ -667,9 +683,7 @@ function addToList() {
           data: [
             {
               type: 'profile',
-              attributes: {
-                email: data.email
-              }
+              attributes: {}
             }
           ]
         }
@@ -685,23 +699,25 @@ function addToList() {
     }
   };
 
+  const profileAttributes = addToListData.data.attributes.profiles.data[0].attributes;
+  if (isValidValue(data.email)) profileAttributes.email = data.email;
   const subscriptions = {};
-  if (data.subscribeToMarketingEmails) {
+  if (subscribeToEmail) {
     subscriptions.email = {
       marketing: {
         consent: 'SUBSCRIBED'
       }
     };
   }
-  if (data.subscribeToMarketingSMS) {
+  if (subscribeToSMS) {
     subscriptions.sms = {
       marketing: {
         consent: 'SUBSCRIBED'
       }
     };
-    addToListData.data.attributes.profiles.data[0].attributes.phone_number = data.phone || '';
+    profileAttributes.phone_number = data.phone;
   }
-  addToListData.data.attributes.profiles.data[0].attributes.subscriptions = subscriptions;
+  profileAttributes.subscriptions = subscriptions;
 
   sendHttpRequest(
     url,
@@ -1035,6 +1051,12 @@ function shouldExitEarly(data, eventData) {
   }
 
   return false;
+}
+
+function isValidValue(value) {
+  const valueType = getType(value);
+  if (valueType === 'null' || valueType === 'undefined' || value !== value) return false;
+  return value !== '' && value !== 'undefined' && value !== 'null';
 }
 
 function log(rawDataToLog) {
@@ -1407,8 +1429,144 @@ scenarios:
     });
 
     runCode(mockData);
+- name: '[Add to List] Builds the request with only the channels that are ticked and have an identifier'
+  code: |
+    [
+      {
+        name: 'email only',
+        overrides: { subscribeToMarketingSMS: false },
+        expectedChannels: ['email'],
+        expectedEmail: 'test@example.com',
+        expectedPhone: undefined
+      },
+      {
+        name: 'SMS only',
+        overrides: { subscribeToMarketingEmails: false },
+        expectedChannels: ['sms'],
+        expectedEmail: 'test@example.com',
+        expectedPhone: '+16505551212'
+      },
+      {
+        name: 'email and SMS',
+        overrides: {},
+        expectedChannels: ['email', 'sms'],
+        expectedEmail: 'test@example.com',
+        expectedPhone: '+16505551212'
+      },
+      {
+        name: 'SMS ticked but phone empty',
+        overrides: { phone: '' },
+        expectedChannels: ['email'],
+        expectedEmail: 'test@example.com',
+        expectedPhone: undefined
+      },
+      {
+        name: 'email ticked but email empty',
+        overrides: { email: '' },
+        expectedChannels: ['sms'],
+        expectedEmail: undefined,
+        expectedPhone: '+16505551212'
+      },
+      {
+        name: 'SMS only with an invalid email value',
+        overrides: { subscribeToMarketingEmails: false, email: 'undefined' },
+        expectedChannels: ['sms'],
+        expectedEmail: undefined,
+        expectedPhone: '+16505551212'
+      }
+    ].forEach((scenario) => {
+      const copyMockData = createAddToListMockData(scenario.overrides);
+      let requestCount = 0;
+
+      mock('sendHttpRequest', (url, callback, options, body) => {
+        requestCount++;
+        const bodyParsed = JSON.parse(body);
+        const profileAttributes = bodyParsed.data.attributes.profiles.data[0].attributes;
+
+        assertThat(url).isEqualTo('https://a.klaviyo.com/api/profile-subscription-bulk-create-jobs/');
+        assertThat(options.method).isEqualTo('POST');
+        assertThat(bodyParsed.data.type).isEqualTo('profile-subscription-bulk-create-job');
+        assertThat(bodyParsed.data.relationships.list.data).isEqualTo({ type: 'list', id: 'LIST123' });
+        assertThat(profileAttributes.email).isEqualTo(scenario.expectedEmail);
+        assertThat(profileAttributes.phone_number).isEqualTo(scenario.expectedPhone);
+        assertThat(Object.keys(profileAttributes.subscriptions)).isEqualTo(scenario.expectedChannels);
+        scenario.expectedChannels.forEach((channel) => {
+          assertThat(profileAttributes.subscriptions[channel]).isEqualTo({
+            marketing: { consent: 'SUBSCRIBED' }
+          });
+        });
+
+        callback(202);
+      });
+
+      runCode(copyMockData);
+
+      assertThat(requestCount).isEqualTo(1);
+    });
+
+    assertApi('gtmOnSuccess').wasCalled();
+    assertApi('gtmOnFailure').wasNotCalled();
+- name: '[Validation] Does not send the request when no subscription channel is ticked'
+  code: |
+    const copyMockData = createAddToListMockData({
+      subscribeToMarketingEmails: false,
+      subscribeToMarketingSMS: false
+    });
+
+    mock('sendHttpRequest', () => {
+      fail('sendHttpRequest should not be called when no subscription channel is ticked');
+    });
+
+    runCode(copyMockData);
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Validation] Does not send the request when every ticked channel has an empty identifier'
+  code: |
+    [
+      { subscribeToMarketingSMS: false, email: '' },
+      { subscribeToMarketingEmails: false, phone: '' },
+      { email: '', phone: '' },
+      { email: undefined, phone: undefined }
+    ].forEach((overrides) => {
+      mock('sendHttpRequest', () => {
+        fail('sendHttpRequest should not be called when no ticked channel has an identifier');
+      });
+
+      runCode(createAddToListMockData(overrides));
+    });
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Validation] Calls gtmOnSuccess without sending the request when Optimistic Scenario is enabled'
+  code: |
+    const copyMockData = createAddToListMockData({
+      subscribeToMarketingEmails: false,
+      subscribeToMarketingSMS: false,
+      useOptimisticScenario: true
+    });
+
+    runCode(copyMockData);
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasCalled();
+    assertApi('gtmOnFailure').wasNotCalled();
+- name: '[Add to List] Calls gtmOnFailure when Klaviyo responds with a non-2xx status'
+  code: |
+    mock('sendHttpRequest', (url, callback, options, body) => {
+      callback(400);
+    });
+
+    runCode(createAddToListMockData({}));
+
+    assertApi('sendHttpRequest').wasCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
 setup: |-
   const JSON = require('JSON');
+  const Object = require('Object');
 
   const mockData = {
     apiKey: 'apikey'
@@ -1418,8 +1576,31 @@ setup: |-
     callback(200);
   });
 
+  const createAddToListMockData = (overrides) => {
+    const addToListMockData = {
+      apiKey: 'apikey',
+      type: 'addToList',
+      listId: 'LIST123',
+      email: 'test@example.com',
+      phone: '+16505551212',
+      subscribeToMarketingEmails: true,
+      subscribeToMarketingSMS: true
+    };
+    Object.keys(overrides).forEach((key) => {
+      addToListMockData[key] = overrides[key];
+    });
+    return addToListMockData;
+  };
+
 
 ___NOTES___
+
+2026-12-21 Change Notes:
+ - Add to List: the request is no longer sent when no subscription channel is ticked, or when every ticked channel lacks its Email/Phone, preventing subscribe requests with an empty "subscriptions" object, which cannot subscribe the profile. The tag now logs the reason and fails (or succeeds when Optimistic Scenario is enabled).
+ - Add to List: a ticked channel whose Email/Phone is empty is dropped from the request, and "phone_number" is no longer sent as an empty string.
+ - Add to List: the profile "email" is only sent when it has a valid value.
+ - Updated the Klaviyo API revision to 2026-10-15.
+ - Added unit tests for the Add to List action.
 
 2026-08-24 Change Notes:
  - Added fallback to "__kla_id" cookie when reading the Klaviyo Exchange ID (_kx) value.

@@ -50,7 +50,11 @@ ___TEMPLATE_PARAMETERS___
       },
       {
         "value": "addToList",
-        "displayValue": "Add to List"
+        "displayValue": "Subscribe and Add to List"
+      },
+      {
+        "value": "addToListOnly",
+        "displayValue": "Add to List (without subscribing)"
       },
       {
         "value": "createOrUpdateProfile",
@@ -62,11 +66,35 @@ ___TEMPLATE_PARAMETERS___
     "alwaysInSummary": true
   },
   {
+    "type": "LABEL",
+    "name": "subscribeAndAddToListInfo",
+    "displayName": "\u003cb\u003eSubscribes\u003c/b\u003e the user to email and/or SMS marketing \u003cb\u003eand\u003c/b\u003e adds them to the list. Requires the Email and/or Phone.\n\u003cbr\u003e\u003cbr\u003e\nRequired Private API Key scopes: \u003ci\u003elists:write\u003c/i\u003e, \u003ci\u003eprofiles:write\u003c/i\u003e and \u003ci\u003esubscriptions:write\u003c/i\u003e.\n\u003cbr\u003e\u003cbr\u003e\nTo add a user to a list without changing their marketing consent, use \u003cb\u003eAdd to List (without subscribing)\u003c/b\u003e.",
+    "enablingConditions": [
+      {
+        "paramName": "type",
+        "paramValue": "addToList",
+        "type": "EQUALS"
+      }
+    ]
+  },
+  {
+    "type": "LABEL",
+    "name": "addToListOnlyInfo",
+    "displayName": "\u003cb\u003eOnly adds\u003c/b\u003e an existing Klaviyo profile to the list. Marketing consent is \u003cb\u003enot\u003c/b\u003e changed and new profiles are \u003cb\u003enot\u003c/b\u003e created.\n\u003cbr\u003e\u003cbr\u003e\nThe profile is identified by the first available value: Klaviyo User ID, Email, Phone, External ID or Klaviyo Exchange ID (\u003ci\u003e_kx\u003c/i\u003e, read automatically from the page URL or cookies). Unless the Klaviyo User ID is provided, an extra API request looks it up.\n\u003cbr\u003e\u003cbr\u003e\nRequired Private API Key scopes: \u003ci\u003elists:write\u003c/i\u003e and \u003ci\u003eprofiles:write\u003c/i\u003e, plus \u003ci\u003eprofiles:read\u003c/i\u003e if the Klaviyo User ID is not provided.\n\u003cbr\u003e\u003cbr\u003e\nTo also subscribe the user to email and/or SMS marketing, use \u003cb\u003eSubscribe and Add to List\u003c/b\u003e.",
+    "enablingConditions": [
+      {
+        "paramName": "type",
+        "paramValue": "addToListOnly",
+        "type": "EQUALS"
+      }
+    ]
+  },
+  {
     "type": "TEXT",
     "name": "apiKey",
     "displayName": "Private API Key",
     "simpleValueType": true,
-    "help": "Follow this guide if you don\u0027t know \u003ca href\u003d\"https://help.klaviyo.com/hc/en-us/articles/115005062267-How-to-Manage-Your-Account-s-API-Keys#find-your-api-keys1\" target\u003d\"_blank\"\u003eHow to Find your API Key\u003c/a\u003e",
+    "help": "Follow this guide if you don\u0027t know \u003ca href\u003d\"https://help.klaviyo.com/hc/en-us/articles/115005062267-How-to-Manage-Your-Account-s-API-Keys#find-your-api-keys1\" target\u003d\"_blank\"\u003eHow to Find your API Key\u003c/a\u003e.\n\u003cbr\u003e\u003cbr\u003e\nThe key needs these scopes, depending on the selected Type:\n\u003cul\u003e\n\u003cli\u003e\u003cb\u003eActive on Site\u003c/b\u003e and \u003cb\u003eEvent\u003c/b\u003e: \u003ci\u003eevents:write\u003c/i\u003e\u003c/li\u003e\n\u003cli\u003e\u003cb\u003eSubscribe and Add to List\u003c/b\u003e: \u003ci\u003elists:write\u003c/i\u003e, \u003ci\u003eprofiles:write\u003c/i\u003e and \u003ci\u003esubscriptions:write\u003c/i\u003e\u003c/li\u003e\n\u003cli\u003e\u003cb\u003eAdd to List (without subscribing)\u003c/b\u003e: \u003ci\u003elists:write\u003c/i\u003e and \u003ci\u003eprofiles:write\u003c/i\u003e, plus \u003ci\u003eprofiles:read\u003c/i\u003e if the Klaviyo User ID is not provided\u003c/li\u003e\n\u003cli\u003e\u003cb\u003eCreate or Update Profile\u003c/b\u003e: \u003ci\u003eprofiles:write\u003c/i\u003e\u003c/li\u003e\n\u003c/ul\u003e",
     "valueValidators": [
       {
         "type": "NON_EMPTY"
@@ -87,6 +115,11 @@ ___TEMPLATE_PARAMETERS___
         "paramName": "type",
         "paramValue": "addToList",
         "type": "EQUALS"
+      },
+      {
+        "paramName": "type",
+        "paramValue": "addToListOnly",
+        "type": "EQUALS"
       }
     ],
     "displayName": "List ID"
@@ -97,24 +130,63 @@ ___TEMPLATE_PARAMETERS___
     "displayName": "Email",
     "simpleValueType": true,
     "alwaysInSummary": false,
-    "help": "Email of the user."
+    "help": "Email of the user.",
+    "enablingConditions": [
+      {
+        "paramName": "type",
+        "paramValue": "active_on_site",
+        "type": "EQUALS"
+      },
+      {
+        "paramName": "type",
+        "paramValue": "event",
+        "type": "EQUALS"
+      },
+      {
+        "paramName": "type",
+        "paramValue": "addToList",
+        "type": "EQUALS"
+      },
+      {
+        "paramName": "type",
+        "paramValue": "createOrUpdateProfile",
+        "type": "EQUALS"
+      },
+      {
+        "paramName": "type",
+        "paramValue": "addToListOnly",
+        "type": "EQUALS"
+      }
+    ]
   },
   {
     "type": "TEXT",
     "name": "phone",
     "displayName": "Phone",
     "simpleValueType": true,
-    "help": "Phone number of the user needed for SMS marketing.\n\u003cbr\u003e\nThe phone number must be in E.164 standard: +\u003cContry Code\u003e\u003cPhone number with area code\u003e.\n\u003cbr\u003e\nExample: \n\u003cul\u003e\n\u003cli\u003eUS phone number: (650) 555-1212\u003c/li\u003e\n\u003cli\u003eE.164 standard for this number: +16505551212\u003c/li\u003e\n\u003c/ul\u003e",
+    "help": "Phone number of the user. Needed for SMS marketing, or to find the profile when adding to a list without subscribing.\n\u003cbr\u003e\nThe phone number must be in E.164 standard: +\u003cContry Code\u003e\u003cPhone number with area code\u003e.\n\u003cbr\u003e\nExample: \n\u003cul\u003e\n\u003cli\u003eUS phone number: (650) 555-1212\u003c/li\u003e\n\u003cli\u003eE.164 standard for this number: +16505551212\u003c/li\u003e\n\u003c/ul\u003e",
     "enablingConditions": [
       {
         "paramName": "subscribeToMarketingSMS",
         "paramValue": true,
         "type": "EQUALS"
+      },
+      {
+        "paramName": "type",
+        "paramValue": "addToListOnly",
+        "type": "EQUALS"
       }
     ],
     "valueValidators": [
       {
-        "type": "NON_EMPTY"
+        "type": "NON_EMPTY",
+        "enablingConditions": [
+          {
+            "paramName": "type",
+            "paramValue": "addToList",
+            "type": "EQUALS"
+          }
+        ]
       }
     ]
   },
@@ -138,9 +210,28 @@ ___TEMPLATE_PARAMETERS___
         "paramName": "type",
         "paramValue": "createOrUpdateProfile",
         "type": "EQUALS"
+      },
+      {
+        "paramName": "type",
+        "paramValue": "addToListOnly",
+        "type": "EQUALS"
       }
     ],
-    "help": "Primary key that uniquely identifies this profile. Generated by Klaviyo."
+    "help": "Primary key that uniquely identifies this profile. Generated by Klaviyo. Also known as Profile ID."
+  },
+  {
+    "type": "TEXT",
+    "name": "externalId",
+    "displayName": "External ID",
+    "simpleValueType": true,
+    "help": "Identifier of the profile in your own system, as stored in the profile\u0027s External ID in Klaviyo.",
+    "enablingConditions": [
+      {
+        "paramName": "type",
+        "paramValue": "addToListOnly",
+        "type": "EQUALS"
+      }
+    ]
   },
   {
     "type": "TEXT",
@@ -194,7 +285,7 @@ ___TEMPLATE_PARAMETERS___
     "name": "useOptimisticScenario",
     "checkboxText": "Use Optimistic Scenario",
     "simpleValueType": true,
-    "help": "The tag will call gtmOnSuccess() without waiting for a response from the API. This will speed up sGTM response time however your tag will always return the status fired successfully even in case it is not."
+    "help": "The tag will call gtmOnSuccess() without waiting for a response from the API. This will speed up sGTM response time however your tag will always return the status fired successfully even in case it is not. The exceptions are when required data is missing, and when \u003cb\u003eAdd to List (without subscribing)\u003c/b\u003e has to look up the profile and does not find it. In both cases the tag fails."
   },
   {
     "type": "CHECKBOX",
@@ -572,6 +663,7 @@ ___TEMPLATE_PARAMETERS___
 
 ___SANDBOXED_JS_FOR_SERVER___
 
+const encodeUriComponent = require('encodeUriComponent');
 const fromBase64 = require('fromBase64');
 const getAllEventData = require('getAllEventData');
 const getCookieValues = require('getCookieValues');
@@ -596,15 +688,24 @@ const eventData = getAllEventData();
 if (shouldExitEarly(data, eventData)) return;
 
 const actionTypes = {
-  ADD_TO_LIST: 'addToList',
+  // Subscribes the profile to marketing AND adds it to the list. The value is kept for backward compatibility.
+  SUBSCRIBE_AND_ADD_TO_LIST: 'addToList',
+  // Only adds an existing profile to the list. Marketing consent is not changed.
+  ADD_TO_LIST_ONLY: 'addToListOnly',
   EVENT: 'event',
   ACTIVE_ON_SITE: 'active_on_site',
   CREATE_OR_UPDATE_PROFILE: 'createOrUpdateProfile'
 };
 
+// Optimistic Scenario only skips waiting for the final request. It must not hide failures that happen before it.
+let canReportOptimisticSuccess = true;
+
 switch (data.type) {
-  case actionTypes.ADD_TO_LIST:
-    addToList();
+  case actionTypes.SUBSCRIBE_AND_ADD_TO_LIST:
+    subscribeAndAddToList();
+    break;
+  case actionTypes.ADD_TO_LIST_ONLY:
+    addToListOnly();
     break;
   case actionTypes.EVENT:
   case actionTypes.ACTIVE_ON_SITE:
@@ -615,13 +716,18 @@ switch (data.type) {
     break;
 }
 
-if (data.useOptimisticScenario) {
+if (data.useOptimisticScenario && canReportOptimisticSuccess) {
   data.gtmOnSuccess();
 }
 
 /*==============================================================================
   Vendor related functions
 ==============================================================================*/
+
+function failBeforeRequest() {
+  canReportOptimisticSuccess = false;
+  data.gtmOnFailure();
+}
 
 function sendEvent() {
   const eventName = data.type === actionTypes.ACTIVE_ON_SITE ? '__activity__' : data.event;
@@ -636,7 +742,7 @@ function sendEvent() {
       Reason:
         'Klaviyo User ID, Email, External ID, Anonymous ID or Klaviyo Exchange ID (_kx) must be present to identify the user'
     });
-    if (!data.useOptimisticScenario) data.gtmOnFailure();
+    failBeforeRequest();
     return;
   }
 
@@ -656,7 +762,7 @@ function sendEvent() {
   );
 }
 
-function addToList() {
+function subscribeAndAddToList() {
   const subscribeToEmail = !!(data.subscribeToMarketingEmails && isValidValue(data.email));
   const subscribeToSMS = !!(data.subscribeToMarketingSMS && isValidValue(data.phone));
 
@@ -664,12 +770,12 @@ function addToList() {
     log({
       Name: 'KlaviyoTag',
       Type: 'Message',
-      EventName: 'Add to List',
+      EventName: 'Subscribe and Add to List',
       Message: '🛑 [ERROR] Request was not sent.',
       Reason:
         'At least one subscription channel must be selected and have its identifier: "Subscribe to marketing emails" with a non-empty Email, or "Subscribe to marketing SMS" with a non-empty Phone'
     });
-    if (!data.useOptimisticScenario) data.gtmOnFailure();
+    failBeforeRequest();
     return;
   }
 
@@ -731,6 +837,127 @@ function addToList() {
       method: 'POST'
     },
     JSON.stringify(addToListData)
+  );
+}
+
+function addToListOnly() {
+  if (!isValidValue(data.listId)) {
+    logAddToListOnlyError('List ID must be present');
+    return failBeforeRequest();
+  }
+
+  if (isValidValue(data.klaviyoUserId)) {
+    return sendAddToListOnlyRequest(data.klaviyoUserId);
+  }
+
+  const identifier = getProfileLookupIdentifier();
+  if (!identifier) {
+    logAddToListOnlyError(
+      'Klaviyo User ID, Email, Phone, External ID or Klaviyo Exchange ID (_kx) must be present to identify the profile'
+    );
+    return failBeforeRequest();
+  }
+
+  // The outcome is only known after the lookup, so success is reported in its callback.
+  canReportOptimisticSuccess = false;
+  lookUpProfileId(identifier, (profileId, reason) => {
+    if (!profileId) {
+      logAddToListOnlyError(reason);
+      return data.gtmOnFailure();
+    }
+
+    sendAddToListOnlyRequest(profileId);
+    if (data.useOptimisticScenario) data.gtmOnSuccess();
+  });
+}
+
+function sendAddToListOnlyRequest(profileId) {
+  const url =
+    'https://a.klaviyo.com/api/lists/' +
+    encodeUriComponent(makeString(data.listId)) +
+    '/relationships/profiles';
+
+  const addToListOnlyData = {
+    data: [
+      {
+        type: 'profile',
+        id: makeString(profileId)
+      }
+    ]
+  };
+
+  sendHttpRequest(
+    url,
+    (statusCode, headers, body) => {
+      if (!data.useOptimisticScenario) {
+        return statusCode >= 200 && statusCode < 300 ? data.gtmOnSuccess() : data.gtmOnFailure();
+      }
+    },
+    {
+      headers: buildRequestHeaders(),
+      method: 'POST'
+    },
+    JSON.stringify(addToListOnlyData)
+  );
+}
+
+function logAddToListOnlyError(reason) {
+  log({
+    Name: 'KlaviyoTag',
+    Type: 'Message',
+    EventName: 'Add to List (without subscribing)',
+    Message: '🛑 [ERROR] The profile was not added to the list.',
+    Reason: reason
+  });
+}
+
+// Only the first available identifier is used. Falling back to another one after a miss
+// could match a different person (e.g. _kx cookie on a shared device).
+function getProfileLookupIdentifier() {
+  if (isValidValue(data.email)) {
+    return { field: 'email', value: makeString(data.email).trim().toLowerCase() };
+  }
+  if (isValidValue(data.phone)) return { field: 'phone_number', value: data.phone };
+  if (isValidValue(data.externalId)) return { field: 'external_id', value: data.externalId };
+
+  const kx = parseKx();
+  if (isValidValue(kx)) return { field: '_kx', value: kx };
+}
+
+// Read-only. It never creates or updates a profile.
+function lookUpProfileId(identifier, callback) {
+  const filter =
+    'equals(' + identifier.field + ',' + JSON.stringify(makeString(identifier.value)) + ')';
+  const url =
+    'https://a.klaviyo.com/api/profiles?fields%5Bprofile%5D=id&filter=' +
+    encodeUriComponent(filter);
+
+  sendHttpRequest(
+    url,
+    (statusCode, headers, body) => {
+      if (statusCode < 200 || statusCode >= 300) {
+        return callback(
+          undefined,
+          'Profile lookup failed with status code ' +
+            statusCode +
+            '. For 401 or 403, check that the Private API Key has the profiles:read scope'
+        );
+      }
+
+      // JSON.parse throws on malformed input.
+      const isJsonObject = getType(body) === 'string' && body.trim().indexOf('{') === 0;
+      const profiles = isJsonObject ? JSON.parse(body).data : undefined;
+      const profile = getType(profiles) === 'array' ? profiles[0] : undefined;
+      if (!profile || !profile.id) {
+        return callback(undefined, 'No existing profile matches the ' + identifier.field);
+      }
+
+      callback(profile.id);
+    },
+    {
+      headers: buildRequestHeaders(),
+      method: 'GET'
+    }
   );
 }
 
@@ -1540,19 +1767,74 @@ scenarios:
     assertApi('sendHttpRequest').wasNotCalled();
     assertApi('gtmOnSuccess').wasNotCalled();
     assertApi('gtmOnFailure').wasCalled();
-- name: '[Validation] Calls gtmOnSuccess without sending the request when Optimistic Scenario is enabled'
+- name: '[Validation] With Optimistic Scenario, Subscribe and Add to List fails without an identifier'
   code: |
-    const copyMockData = createAddToListMockData({
-      subscribeToMarketingEmails: false,
-      subscribeToMarketingSMS: false,
-      useOptimisticScenario: true
-    });
-
-    runCode(copyMockData);
+    runCode(
+      createAddToListMockData({
+        type: 'addToList',
+        email: '',
+        phone: '',
+        useOptimisticScenario: true
+      })
+    );
 
     assertApi('sendHttpRequest').wasNotCalled();
-    assertApi('gtmOnSuccess').wasCalled();
-    assertApi('gtmOnFailure').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Validation] With Optimistic Scenario, Add to List Only fails without an identifier'
+  code: |
+    runCode(
+      createAddToListMockData({
+        type: 'addToListOnly',
+        email: '',
+        phone: '',
+        useOptimisticScenario: true
+      })
+    );
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Validation] With Optimistic Scenario, Add to List Only fails without a list ID'
+  code: |
+    runCode(
+      createAddToListMockData({
+        type: 'addToListOnly',
+        listId: '',
+        klaviyoUserId: 'PROFILE123',
+        useOptimisticScenario: true
+      })
+    );
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Validation] With Optimistic Scenario, Event fails without an identifier'
+  code: |
+    runCode(
+      createAddToListMockData({
+        type: 'event',
+        email: '',
+        useOptimisticScenario: true
+      })
+    );
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Validation] With Optimistic Scenario, Active on Site fails without an identifier'
+  code: |
+    runCode(
+      createAddToListMockData({
+        type: 'active_on_site',
+        email: '',
+        useOptimisticScenario: true
+      })
+    );
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
 - name: '[Add to List] Calls gtmOnFailure when Klaviyo responds with a non-2xx status'
   code: |
     mock('sendHttpRequest', (url, callback, options, body) => {
@@ -1562,6 +1844,183 @@ scenarios:
     runCode(createAddToListMockData({}));
 
     assertApi('sendHttpRequest').wasCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Add to List Only] Sends only the profile ID to the list endpoint, without subscribing'
+  code: |
+    let requestCount = 0;
+
+    mock('sendHttpRequest', (url, callback, options, body) => {
+      requestCount++;
+      assertThat(url).isEqualTo('https://a.klaviyo.com/api/lists/LIST%2F123/relationships/profiles');
+      assertThat(options.method).isEqualTo('POST');
+      assertThat(options.headers.Revision).isEqualTo('2026-10-15');
+      assertThat(options.headers.Authorization).isEqualTo('Klaviyo-API-Key apikey');
+      assertThat(JSON.parse(body)).isEqualTo({ data: [{ type: 'profile', id: 'PROFILE123' }] });
+      callback(204);
+    });
+
+    // Leftover subscription fields from another action type must be ignored.
+    runCode(createAddToListMockData({
+      type: 'addToListOnly',
+      listId: 'LIST/123',
+      klaviyoUserId: 'PROFILE123'
+    }));
+
+    assertThat(requestCount).isEqualTo(1);
+    assertApi('gtmOnSuccess').wasCalled();
+    assertApi('gtmOnFailure').wasNotCalled();
+- name: '[Add to List Only] Does not send any request when the list ID or every identifier is missing'
+  code: |
+    [
+      { email: undefined, phone: undefined },
+      { klaviyoUserId: '', email: '', phone: 'undefined', externalId: 'null' },
+      { klaviyoUserId: 'PROFILE123', listId: undefined }
+    ].forEach((overrides) => {
+      overrides.type = 'addToListOnly';
+      runCode(createAddToListMockData(overrides));
+    });
+
+    assertApi('sendHttpRequest').wasNotCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Add to List Only] Calls gtmOnFailure when Klaviyo responds with a non-2xx status'
+  code: |
+    mock('sendHttpRequest', (url, callback, options, body) => {
+      callback(404);
+    });
+
+    runCode(createAddToListMockData({ type: 'addToListOnly', klaviyoUserId: 'PROFILE123' }));
+
+    assertApi('sendHttpRequest').wasCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Add to List Only] With Optimistic Scenario, waits for the lookup but not for the add request'
+  code: |
+    const overrides = { type: 'addToListOnly', useOptimisticScenario: true };
+    let lookupCallback;
+    let addRequestCount = 0;
+    mock('sendHttpRequest', (url, callback, options, body) => {
+      if (options.method === 'GET') {
+        lookupCallback = callback;
+      } else {
+        addRequestCount++;
+        callback(404);
+      }
+    });
+
+    runCode(createAddToListMockData(overrides));
+    assertThat(addRequestCount).isEqualTo(0);
+    assertApi('gtmOnSuccess').wasNotCalled();
+
+    lookupCallback(200, {}, JSON.stringify({ data: [{ type: 'profile', id: 'FOUND123' }] }));
+    assertThat(addRequestCount).isEqualTo(1);
+    assertApi('gtmOnSuccess').wasCalled();
+    assertApi('gtmOnFailure').wasNotCalled();
+- name: '[Add to List Only] With Optimistic Scenario, fails when the lookup finds no profile'
+  code: |
+    const methods = [];
+    mock('sendHttpRequest', (url, callback, options, body) => {
+      methods.push(options.method);
+      callback(200, {}, '{"data":[]}');
+    });
+
+    runCode(createAddToListMockData({ type: 'addToListOnly', useOptimisticScenario: true }));
+
+    assertThat(methods).isEqualTo(['GET']);
+    assertApi('gtmOnSuccess').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+- name: '[Add to List Only] With Optimistic Scenario, does not wait for the add request when the profile ID is provided'
+  code: |
+    mock('sendHttpRequest', (url, callback, options, body) => {
+      callback(404);
+    });
+
+    runCode(
+      createAddToListMockData({
+        type: 'addToListOnly',
+        klaviyoUserId: 'PROFILE123',
+        useOptimisticScenario: true
+      })
+    );
+
+    assertApi('sendHttpRequest').wasCalled();
+    assertApi('gtmOnSuccess').wasCalled();
+    assertApi('gtmOnFailure').wasNotCalled();
+- name: '[Add to List Only] Looks up the profile ID by the first available identifier, then adds it'
+  code: |
+    const encodeUriComponent = require('encodeUriComponent');
+
+    [
+      {
+        overrides: { email: ' Test+1@Example.com ' },
+        expectedFilter: 'equals(email,"test+1@example.com")'
+      },
+      { overrides: { email: '' }, expectedFilter: 'equals(phone_number,"+16505551212")' },
+      {
+        overrides: { email: '', phone: '', externalId: 'a"b' },
+        expectedFilter: 'equals(external_id,"a\\"b")'
+      },
+      { overrides: { email: '', phone: '' }, expectedFilter: 'equals(_kx,"KX123")' }
+    ].forEach((scenario) => {
+      const requests = [];
+      mock('getCookieValues', (name) => (name === 'stape_klaviyo_kx' ? ['KX123'] : []));
+      mock('sendHttpRequest', (url, callback, options, body) => {
+        requests.push({ url: url, method: options.method, body: body });
+        if (options.method === 'GET') {
+          callback(200, {}, JSON.stringify({ data: [{ type: 'profile', id: 'FOUND123' }] }));
+        } else {
+          callback(204);
+        }
+      });
+
+      scenario.overrides.type = 'addToListOnly';
+      runCode(createAddToListMockData(scenario.overrides));
+
+      assertThat(requests.length).isEqualTo(2);
+      assertThat(requests[0]).isEqualTo({
+        url:
+          'https://a.klaviyo.com/api/profiles?fields%5Bprofile%5D=id&filter=' +
+          encodeUriComponent(scenario.expectedFilter),
+        method: 'GET',
+        body: undefined
+      });
+      assertThat(requests[1].url).isEqualTo(
+        'https://a.klaviyo.com/api/lists/LIST123/relationships/profiles'
+      );
+      assertThat(requests[1].method).isEqualTo('POST');
+      assertThat(JSON.parse(requests[1].body)).isEqualTo({
+        data: [{ type: 'profile', id: 'FOUND123' }]
+      });
+    });
+
+    assertApi('gtmOnSuccess').wasCalled();
+    assertApi('gtmOnFailure').wasNotCalled();
+- name: '[Add to List Only] Does not add to the list when the lookup fails or finds no profile'
+  code: |
+    [
+      { statusCode: 200, body: '{"data":[]}' },
+      { statusCode: 200, body: '<html>Bad Gateway</html>' },
+      { statusCode: 200, body: undefined },
+      { statusCode: 403, body: '{"data":[{"type":"profile","id":"IGNORED"}]}' },
+      { statusCode: 0, body: undefined }
+    ].forEach((response) => {
+      const methods = [];
+      let logCount = 0;
+      mock('sendHttpRequest', (url, callback, options) => {
+        methods.push(options.method);
+        callback(response.statusCode, {}, response.body);
+      });
+      mock('logToConsole', () => {
+        logCount++;
+      });
+
+      runCode(createAddToListMockData({ type: 'addToListOnly' }));
+
+      assertThat(methods).isEqualTo(['GET']);
+      assertThat(logCount).isEqualTo(1);
+    });
+
     assertApi('gtmOnSuccess').wasNotCalled();
     assertApi('gtmOnFailure').wasCalled();
 setup: |-
@@ -1595,8 +2054,14 @@ setup: |-
 
 ___NOTES___
 
+2026-12-22 Change Notes:
+ - Added the "Add to List (without subscribing)" action, which adds an existing Klaviyo profile to a list without changing its marketing consent. When the Klaviyo User ID (Profile ID) is not provided, it is looked up by Email, Phone, External ID or Klaviyo Exchange ID (_kx), which requires the profiles:read scope. Profiles are never created.
+ - Renamed the existing "Add to List" action to "Subscribe and Add to List". Existing tags keep their settings and send the same requests.
+ - The tag now fails when required data is missing and no request is sent, even when Optimistic Scenario is enabled. This applies to the Event, Active on Site and both Add to List actions. Add to List (without subscribing) also fails in that mode when the profile lookup fails or finds no profile.
+ - Added the required Private API Key scopes of each action to the help texts.
+
 2026-12-21 Change Notes:
- - Add to List: the request is no longer sent when no subscription channel is ticked, or when every ticked channel lacks its Email/Phone, preventing subscribe requests with an empty "subscriptions" object, which cannot subscribe the profile. The tag now logs the reason and fails (or succeeds when Optimistic Scenario is enabled).
+ - Add to List: the request is no longer sent when no subscription channel is ticked, or when every ticked channel lacks its Email/Phone, preventing subscribe requests with an empty "subscriptions" object, which cannot subscribe the profile. The tag now logs the reason and fails.
  - Add to List: a ticked channel whose Email/Phone is empty is dropped from the request, and "phone_number" is no longer sent as an empty string.
  - Add to List: the profile "email" is only sent when it has a valid value.
  - Updated the Klaviyo API revision to 2026-10-15.

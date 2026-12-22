@@ -1,3 +1,4 @@
+const encodeUriComponent = require('encodeUriComponent');
 const fromBase64 = require('fromBase64');
 const getAllEventData = require('getAllEventData');
 const getCookieValues = require('getCookieValues');
@@ -22,15 +23,24 @@ const eventData = getAllEventData();
 if (shouldExitEarly(data, eventData)) return;
 
 const actionTypes = {
-  ADD_TO_LIST: 'addToList',
+  // Subscribes the profile to marketing AND adds it to the list. The value is kept for backward compatibility.
+  SUBSCRIBE_AND_ADD_TO_LIST: 'addToList',
+  // Only adds an existing profile to the list. Marketing consent is not changed.
+  ADD_TO_LIST_ONLY: 'addToListOnly',
   EVENT: 'event',
   ACTIVE_ON_SITE: 'active_on_site',
   CREATE_OR_UPDATE_PROFILE: 'createOrUpdateProfile'
 };
 
+// Optimistic Scenario only skips waiting for the final request. It must not hide failures that happen before it.
+let canReportOptimisticSuccess = true;
+
 switch (data.type) {
-  case actionTypes.ADD_TO_LIST:
-    addToList();
+  case actionTypes.SUBSCRIBE_AND_ADD_TO_LIST:
+    subscribeAndAddToList();
+    break;
+  case actionTypes.ADD_TO_LIST_ONLY:
+    addToListOnly();
     break;
   case actionTypes.EVENT:
   case actionTypes.ACTIVE_ON_SITE:
@@ -41,13 +51,18 @@ switch (data.type) {
     break;
 }
 
-if (data.useOptimisticScenario) {
+if (data.useOptimisticScenario && canReportOptimisticSuccess) {
   data.gtmOnSuccess();
 }
 
 /*==============================================================================
   Vendor related functions
 ==============================================================================*/
+
+function failBeforeRequest() {
+  canReportOptimisticSuccess = false;
+  data.gtmOnFailure();
+}
 
 function sendEvent() {
   const eventName = data.type === actionTypes.ACTIVE_ON_SITE ? '__activity__' : data.event;
@@ -62,7 +77,7 @@ function sendEvent() {
       Reason:
         'Klaviyo User ID, Email, External ID, Anonymous ID or Klaviyo Exchange ID (_kx) must be present to identify the user'
     });
-    if (!data.useOptimisticScenario) data.gtmOnFailure();
+    failBeforeRequest();
     return;
   }
 
@@ -82,7 +97,7 @@ function sendEvent() {
   );
 }
 
-function addToList() {
+function subscribeAndAddToList() {
   const subscribeToEmail = !!(data.subscribeToMarketingEmails && isValidValue(data.email));
   const subscribeToSMS = !!(data.subscribeToMarketingSMS && isValidValue(data.phone));
 
@@ -90,12 +105,12 @@ function addToList() {
     log({
       Name: 'KlaviyoTag',
       Type: 'Message',
-      EventName: 'Add to List',
+      EventName: 'Subscribe and Add to List',
       Message: '🛑 [ERROR] Request was not sent.',
       Reason:
         'At least one subscription channel must be selected and have its identifier: "Subscribe to marketing emails" with a non-empty Email, or "Subscribe to marketing SMS" with a non-empty Phone'
     });
-    if (!data.useOptimisticScenario) data.gtmOnFailure();
+    failBeforeRequest();
     return;
   }
 
@@ -157,6 +172,127 @@ function addToList() {
       method: 'POST'
     },
     JSON.stringify(addToListData)
+  );
+}
+
+function addToListOnly() {
+  if (!isValidValue(data.listId)) {
+    logAddToListOnlyError('List ID must be present');
+    return failBeforeRequest();
+  }
+
+  if (isValidValue(data.klaviyoUserId)) {
+    return sendAddToListOnlyRequest(data.klaviyoUserId);
+  }
+
+  const identifier = getProfileLookupIdentifier();
+  if (!identifier) {
+    logAddToListOnlyError(
+      'Klaviyo User ID, Email, Phone, External ID or Klaviyo Exchange ID (_kx) must be present to identify the profile'
+    );
+    return failBeforeRequest();
+  }
+
+  // The outcome is only known after the lookup, so success is reported in its callback.
+  canReportOptimisticSuccess = false;
+  lookUpProfileId(identifier, (profileId, reason) => {
+    if (!profileId) {
+      logAddToListOnlyError(reason);
+      return data.gtmOnFailure();
+    }
+
+    sendAddToListOnlyRequest(profileId);
+    if (data.useOptimisticScenario) data.gtmOnSuccess();
+  });
+}
+
+function sendAddToListOnlyRequest(profileId) {
+  const url =
+    'https://a.klaviyo.com/api/lists/' +
+    encodeUriComponent(makeString(data.listId)) +
+    '/relationships/profiles';
+
+  const addToListOnlyData = {
+    data: [
+      {
+        type: 'profile',
+        id: makeString(profileId)
+      }
+    ]
+  };
+
+  sendHttpRequest(
+    url,
+    (statusCode, headers, body) => {
+      if (!data.useOptimisticScenario) {
+        return statusCode >= 200 && statusCode < 300 ? data.gtmOnSuccess() : data.gtmOnFailure();
+      }
+    },
+    {
+      headers: buildRequestHeaders(),
+      method: 'POST'
+    },
+    JSON.stringify(addToListOnlyData)
+  );
+}
+
+function logAddToListOnlyError(reason) {
+  log({
+    Name: 'KlaviyoTag',
+    Type: 'Message',
+    EventName: 'Add to List (without subscribing)',
+    Message: '🛑 [ERROR] The profile was not added to the list.',
+    Reason: reason
+  });
+}
+
+// Only the first available identifier is used. Falling back to another one after a miss
+// could match a different person (e.g. _kx cookie on a shared device).
+function getProfileLookupIdentifier() {
+  if (isValidValue(data.email)) {
+    return { field: 'email', value: makeString(data.email).trim().toLowerCase() };
+  }
+  if (isValidValue(data.phone)) return { field: 'phone_number', value: data.phone };
+  if (isValidValue(data.externalId)) return { field: 'external_id', value: data.externalId };
+
+  const kx = parseKx();
+  if (isValidValue(kx)) return { field: '_kx', value: kx };
+}
+
+// Read-only. It never creates or updates a profile.
+function lookUpProfileId(identifier, callback) {
+  const filter =
+    'equals(' + identifier.field + ',' + JSON.stringify(makeString(identifier.value)) + ')';
+  const url =
+    'https://a.klaviyo.com/api/profiles?fields%5Bprofile%5D=id&filter=' +
+    encodeUriComponent(filter);
+
+  sendHttpRequest(
+    url,
+    (statusCode, headers, body) => {
+      if (statusCode < 200 || statusCode >= 300) {
+        return callback(
+          undefined,
+          'Profile lookup failed with status code ' +
+            statusCode +
+            '. For 401 or 403, check that the Private API Key has the profiles:read scope'
+        );
+      }
+
+      // JSON.parse throws on malformed input.
+      const isJsonObject = getType(body) === 'string' && body.trim().indexOf('{') === 0;
+      const profiles = isJsonObject ? JSON.parse(body).data : undefined;
+      const profile = getType(profiles) === 'array' ? profiles[0] : undefined;
+      if (!profile || !profile.id) {
+        return callback(undefined, 'No existing profile matches the ' + identifier.field);
+      }
+
+      callback(profile.id);
+    },
+    {
+      headers: buildRequestHeaders(),
+      method: 'GET'
+    }
   );
 }
 
